@@ -226,7 +226,9 @@ local function simpleTreeHandler()
         end
 
         local current = self.stack[#self.stack]
-        if current[t] then
+        -- Woodland: an earlier empty element of this name was stored as "";
+        -- a later one starts the list afresh instead of failing.
+        if type(current[t]) == "table" then
             table.insert(current[t],node)
         else
             current[t] = {node;n=1}

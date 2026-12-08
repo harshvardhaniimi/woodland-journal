@@ -59,13 +59,37 @@ end
 function M.setGoodreadsProfile(id) save("goodreads_profile", M.parseGoodreadsProfile(id)) end
 function M.goodreadsEnabled() return M.goodreadsProfile() ~= nil end
 
+-- The Feeds page (RSS and Atom feeds saved for offline reading): off until
+-- the reader turns it on.
+-- Until the reader chooses, it is on when a feed has been saved.
+function M.feedsEnabled()
+    local value = read("feeds")
+    if value ~= nil then return value == true end
+    local ok, any = pcall(function()
+        return require("woodland_journal/arena").settings().readings ~= nil
+            or #require("woodland_journal/feeds").list() > 0
+    end)
+    return ok and any
+end
+-- The page's name on the dashboard: Readings with an Are.na readings
+-- channel, otherwise Feeds.
+function M.feedsLabel()
+    local ok, readings = pcall(function() return require("woodland_journal/arena").settings().readings end)
+    return ok and readings and "Readings" or "Feeds"
+end
+function M.setFeedsEnabled(value) save("feeds", value == true) end
+-- Whether the Feeds page has been given its place on the home screen once;
+-- after that the reader's own arrangement is left alone.
+function M.feedsPlaced() return read("feeds_placed") == true end
+function M.setFeedsPlaced(value) save("feeds_placed", value == true or nil) end
+
 function M.setupDone() return read("setup_done") == true end
 function M.setSetupDone(value) save("setup_done", value == true or nil) end
 
 -- The snapshot the dashboard builds from.
 function M.snapshot()
     return { name=M.name(), goal=M.goal(), monochrome=M.monochrome(), show_time=M.showTime(),
-        color_refresh=M.colourRefresh(), goodreads=M.goodreadsEnabled() }
+        color_refresh=M.colourRefresh(), goodreads=M.goodreadsEnabled(), feeds=M.feedsEnabled(), feeds_label=M.feedsLabel() }
 end
 
 return M

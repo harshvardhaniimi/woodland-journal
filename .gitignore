@@ -7,6 +7,9 @@ backups/
 *.sqlite3
 *.sqlite3-*
 **/woodland-goodreads/
+**/woodland-feeds/
+**/woodland-readings/
+**/woodland-arena/
 history.lua
 settings.reader.lua
 # macOS and editor noise

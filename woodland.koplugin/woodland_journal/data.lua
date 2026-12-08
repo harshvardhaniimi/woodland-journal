@@ -93,6 +93,16 @@ function M.snapshot(ctx, settings, now)
     local RUI = package.loaded["apps/reader/readerui"]
     local reader = RUI and RUI.instance
     if reader and reader.document and reader.document.file then current = reader.document.file end
+    -- Feed articles open in the reader like books, but the dashboard is about
+    -- books: show the latest book instead of an article.
+    local Feeds, Readings = require("woodland_journal/feeds"), require("woodland_journal/readings")
+    local function isArticle(fp) return Feeds.isArticle(fp) ~= nil or Readings.isArticle(fp) ~= nil end
+    if isArticle(current) then
+        current = nil
+        for _, fp in ipairs(recent) do
+            if not isArticle(fp) then current = fp; break end
+        end
+    end
     local current_book = SH and book(SH, current, prefetched[current]) or nil
     if current_book and reader and reader.document and reader.document.file == current then
         local ok, percent = pcall(function()
@@ -135,7 +145,7 @@ function M.snapshot(ctx, settings, now)
     local others, seen = {}, {[current or ""] = true}
     if SH then
         for _, fp in ipairs(recent) do
-            if not seen[fp] then
+            if not seen[fp] and not isArticle(fp) then
                 seen[fp] = true
                 local candidate = book(SH, fp, prefetched[fp])
                 if candidate and candidate.percent > 0 and candidate.percent < 1
@@ -152,7 +162,7 @@ function M.snapshot(ctx, settings, now)
     return {
         now=now, name=settings.name or "", goal=settings.goal or 30,
         monochrome=settings.monochrome == true, show_time=settings.show_time == true,
-        color_refresh=settings.color_refresh ~= false, goodreads=settings.goodreads == true,
+        color_refresh=settings.color_refresh ~= false, goodreads=settings.goodreads == true, feeds=settings.feeds == true, feeds_label=settings.feeds_label,
         current=current_book, others=others, days=days, available=available,
         last_read=last_read, last_read_available=last_read_available,
         streak=available and stats and stats.streak or nil,

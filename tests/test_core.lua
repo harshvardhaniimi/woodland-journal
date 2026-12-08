@@ -279,5 +279,15 @@ for _, odd in ipairs{ { pages = { { id=1 } } }, { pages = { "clock" } }, { pages
         and store.simpleui_layout == odd and store.simpleui_hs_module_order == nil)
 end
 
+-- The Feeds page moves to the page straight after the dashboard.
+store.simpleui_layout = { pages = { { modules={ "woodland_journal" } }, { modules={ "woodland_goodreads" } }, { modules={ "woodland_feeds" } } } }
+check("feeds moved from after Goodreads", Layout.ensureAfter("woodland_feeds", "woodland_journal")
+    and Layout.pageOf("woodland_feeds") == 2 and Layout.pageOf("woodland_goodreads") == 3 and #store.simpleui_layout.pages == 3)
+check("already in place: nothing to do", Layout.ensureAfter("woodland_feeds", "woodland_journal") and Layout.pageOf("woodland_feeds") == 2)
+store.simpleui_layout = { pages = { { modules={ "clock" } }, { modules={ "woodland_journal" } } } }
+check("feeds placed when nowhere", Layout.ensureAfter("woodland_feeds", "woodland_journal") and Layout.pageOf("woodland_feeds") == 3)
+store.simpleui_layout = { pages = { { modules={ "clock" } } } }
+check("no dashboard, no placement", not Layout.ensureAfter("woodland_feeds", "woodland_journal") and Layout.pageOf("woodland_feeds") == nil)
+
 print(string.format("%s core: %d checks, %d failures", failures == 0 and "PASS" or "FAIL", n, failures))
 os.exit(failures == 0 and 0 or 1)

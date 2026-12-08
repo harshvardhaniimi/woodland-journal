@@ -218,7 +218,12 @@ function Widget:init()
     self.color_refresh = self.scene.color_refresh and not self.scene.monochrome
         and Screen:isColorEnabled() and Device.hasKaleidoWfm and Device:hasKaleidoWfm()
     self.children = {}
-    self.ges_events.WoodlandTap = { GestureRange:new{ ges="tap", range=self.dimen } }
+    -- The range is asked for at each touch: SimpleUI replaces self.dimen
+    -- when it places the widget, and a range fixed here would stay at the
+    -- top-left corner, leaving the page's bottom and right edges dead.
+    local function range() return self.dimen end
+    self.ges_events.WoodlandTap = { GestureRange:new{ ges="tap", range=range } }
+    self.ges_events.WoodlandHold = { GestureRange:new{ ges="hold", range=range } }
     local f = self.factor
     for _, item in ipairs(self.scene.items) do
         local child
@@ -401,13 +406,18 @@ function Widget:onWoodlandTap(_, gesture)
                 UIManager:broadcastEvent(Event:new("SimpleUIGoLibrary"))
             elseif target.action == "goodreads" then
                 -- The home page that holds the Goodreads module, wherever it was placed.
-                local page = require("woodland_journal/layout").pageOf("woodland_goodreads")
-                local screen = self.ctx and self.ctx._screen_widget
-                if page and screen and screen._setPage then
-                    screen:_setPage(page)
-                else
+                local Layout = require("woodland_journal/layout")
+                local page = Layout.pageOf("woodland_goodreads")
+                if not (page and Layout.showPage(self.ctx and self.ctx._screen_widget, page)) then
                     require("ui/uimanager"):show(require("ui/widget/infomessage"):new{
                         text=gettext("Add Goodreads Bookshelves to a home-screen page of its own in SimpleUI's Arrange Modules.") })
+                end
+            elseif target.action == "feeds" then
+                local Layout = require("woodland_journal/layout")
+                local page = Layout.pageOf("woodland_feeds")
+                if not (page and Layout.showPage(self.ctx and self.ctx._screen_widget, page)) then
+                    require("ui/uimanager"):show(require("ui/widget/infomessage"):new{
+                        text=gettext("Add Feeds to a home-screen page of its own in SimpleUI's Arrange Modules.") })
                 end
             elseif target.action == "goodreads_off" then
                 require("ui/uimanager"):show(require("ui/widget/infomessage"):new{
@@ -420,6 +430,23 @@ function Widget:onWoodlandTap(_, gesture)
                 self.ctx.open_fn(target.file)
             end
             return true
+        end
+    end
+    return false
+end
+
+-- A long press on a target that names a hold action.
+function Widget:onWoodlandHold(_, gesture)
+    if not gesture or not gesture.pos then return false end
+    local x = (gesture.pos.x - self.dimen.x - self.inset) / self.factor
+    local y = (gesture.pos.y - self.dimen.y) / self.factor
+    for i = #self.scene.targets, 1, -1 do
+        local target = self.scene.targets[i]
+        if target.hold and x >= target.x and x <= target.x + target.w and y >= target.y and y <= target.y + target.h then
+            if self.actions and self.actions[target.hold] then
+                self.actions[target.hold](target)
+                return true
+            end
         end
     end
     return false

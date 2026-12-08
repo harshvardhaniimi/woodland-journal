@@ -1,6 +1,6 @@
 #!/bin/sh
 # Run KOReader's desktop build headlessly with woodland.koplugin installed in a sandbox.
-# Usage: run.sh <KOReader.app> <sandbox-dir> <plan.lua> <out-dir> [fixtures.lua]
+# Usage: run.sh <KOReader.app | unpacked Linux folder> <sandbox-dir> <plan.lua> <out-dir> [fixtures.lua]
 # Device: WOODLAND_DEVICE=<name from devices.tsv> (default libra-colour), or set
 # EMULATE_READER_W/H/DPI and WOODLAND_COLOR=0|1 directly. Set TZ to the Kobo's
 # time zone so reading days match the device.
@@ -22,9 +22,14 @@ APP="$(abs "$APP")"; SANDBOX="$(abs "$SANDBOX")"; PLAN="$(abs "$PLAN")"; OUT="$(
 rsync -a --delete --exclude '._*' "$PLUGIN/" "$SANDBOX/home/plugins/woodland.koplugin/"
 mkdir -p "$SANDBOX/home/patches"
 cp "$HERE/2-woodland-harness.lua" "$SANDBOX/home/patches/"
-cd "$APP/Contents/koreader"
-KO_HOME="$SANDBOX/home" SDL_VIDEO_DRIVER=offscreen \
+# macOS: KOReader.app. Linux: the folder unpacked from koreader-linux-*.tar.xz.
+if [ -d "$APP/Contents/koreader" ]; then
+    cd "$APP/Contents/koreader"; BIN="$APP/Contents/MacOS/koreader"
+else
+    cd "$APP/lib/koreader"; BIN="./reader.lua"
+fi
+KO_HOME="$SANDBOX/home" SDL_VIDEO_DRIVER=offscreen LC_ALL="${LC_ALL:-en_US.UTF-8}" \
 EMULATE_READER_W="$EMULATE_READER_W" EMULATE_READER_H="$EMULATE_READER_H" EMULATE_READER_DPI="$EMULATE_READER_DPI" \
 WOODLAND_COLOR="$WOODLAND_COLOR" WOODLAND_PLAN="$PLAN" WOODLAND_OUT="$OUT" WOODLAND_FIXTURE="$FIXTURE" \
-"$APP/Contents/MacOS/koreader" > "$OUT/koreader.log" 2>&1 || true
+"$BIN" > "$OUT/koreader.log" 2>&1 || true
 grep -E "woodland|ERROR|WARN|traceback|stack" "$OUT/koreader.log" | grep -v -E "crengine font|deprecated|hotkeys" | tail -60

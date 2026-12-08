@@ -339,7 +339,7 @@ def report(info):
     log("Alegreya fonts:  ", ", ".join(f"{k} in {v}" for k, v in info["fonts"].items()) or "missing (headings fall back to Noto Serif)")
     log("Dictionaries:    ", ", ".join(info["dictionaries_shown"]) or "none added")
     log("Free space:      ", f"{info['free_mb']} MB")
-    log("Tested by the author on one Kobo Libra Colour (firmware 4.45.23792, KOReader v2026.07.1, SimpleUI 2.7.5).")
+    log("Tested by the author on one Kobo Libra Colour (firmware 4.45.23792 and 4.46.23852, KOReader v2026.07.1, SimpleUI 2.7.5).")
     log("Other devices and versions are untested: keep a backup.")
 
 

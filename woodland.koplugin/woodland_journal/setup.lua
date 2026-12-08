@@ -186,6 +186,115 @@ function M.run(on_done)
     dialog:onShowKeyboard()
 end
 
+-- Tools → Woodland Journal → Are.na notes: the channel, the access token and
+-- what is waiting. The token is kept in a file of its own on this device.
+function M.arenaMenu()
+    local Arena = require("woodland_journal/arena")
+    local InputDialog = require("ui/widget/inputdialog")
+    local function current()
+        local s = Arena.settings()
+        return s.channel, s.token, s.readings
+    end
+    local function ask(title, description, input, parse, save, touchmenu)
+        local dialog
+        dialog = InputDialog:new{
+            title=title, description=description, input=input or "",
+            buttons={{
+                { text=_("Cancel"), id="close", callback=function() UIManager:close(dialog) end },
+                { text=_("Save"), is_enter_default=true, callback=function()
+                    local text = dialog:getInputText()
+                    local value = parse(text)
+                    if text:match("%S") and not value then
+                        UIManager:show(InfoMessage:new{ text=_("That does not look right; nothing was changed.") })
+                        return
+                    end
+                    UIManager:close(dialog)
+                    if not save(value) then UIManager:show(InfoMessage:new{ text=_("It could not be saved.") }) end
+                    if touchmenu then touchmenu:updateItems() end
+                end },
+            }},
+        }
+        UIManager:show(dialog)
+        dialog:onShowKeyboard()
+    end
+    return {
+        {
+            text_func=function()
+                local _c, _t, readings = current()
+                return _("Readings channel") .. ": " .. (readings or _("not set"))
+            end,
+            keep_menu_open=true,
+            callback=function(touchmenu)
+                local channel, token, readings = current()
+                ask(_("Are.na readings channel"),
+                    _("The channel you save articles to: its address (https://www.are.na/your-name/channel-name) or the last part of it. Its links become the Readings page, and your highlights are added to them as comments. Leave empty to turn it off."),
+                    readings, Arena.parseChannel,
+                    function(value) return Arena.saveSettings{ channel=channel, token=token, readings=value } end, touchmenu)
+            end,
+        },
+        {
+            text_func=function()
+                local channel = current()
+                return _("Notes channel (feed articles)") .. ": " .. (channel or _("not set"))
+            end,
+            keep_menu_open=true,
+            callback=function(touchmenu)
+                local channel, token = current()
+                ask(_("Are.na channel"),
+                    _("The channel your highlights and notes go to: its address (https://www.are.na/your-name/channel-name) or the last part of it. Leave empty to turn Are.na off."),
+                    channel, Arena.parseChannel, function(value)
+                        return Arena.saveSettings{ channel=value, token=token, readings=select(3, current()) }
+                    end, touchmenu)
+            end,
+        },
+        {
+            text_func=function()
+                local _channel, token = current()
+                return _("Access token") .. ": " .. (token and _("set") or _("not set"))
+            end,
+            keep_menu_open=true,
+            callback=function(touchmenu)
+                local channel = current()
+                ask(_("Are.na access token"),
+                    _("A personal access token from are.na/settings (Personal access tokens), with write access. It is kept on this Kobo and sent only to api.are.na. Leave empty to remove it."),
+                    "", Arena.parseToken, function(value)
+                        return Arena.saveSettings{ channel=channel, token=value, readings=select(3, current()) }
+                    end, touchmenu)
+            end,
+        },
+        {
+            text_func=function()
+                local waiting = #Arena.waiting()
+                return waiting == 0 and _("Nothing is waiting to be sent")
+                    or string.format(_("Send waiting notes now (%d)"), waiting)
+            end,
+            enabled_func=function() return #Arena.waiting() > 0 and Arena.config() ~= nil end,
+            keep_menu_open=true,
+            callback=function(touchmenu)
+                local Sync = require("woodland_journal/sync")
+                require("ui/network/manager"):runWhenOnline(function()
+                    local started = Sync.pushInBackground(function(result, left)
+                        UIManager:show(InfoMessage:new{ timeout=6, text=string.format(_("%d sent to Are.na, %d still waiting."),
+                            type(result) == "table" and result.sent or 0, left or 0)
+                            .. (type(result) == "table" and result.error and ("\n" .. result.error) or "") })
+                        if touchmenu then touchmenu:updateItems() end
+                    end)
+                    if not started then
+                        UIManager:show(InfoMessage:new{ timeout=4, text=_("Nothing was sent: the Kobo is offline, or a send is already running.") })
+                    end
+                end)
+            end,
+        },
+        {
+            text=_("How it works"),
+            keep_menu_open=true,
+            callback=function()
+                UIManager:show(InfoMessage:new{ text=_("Readings: links you save to your readings channel appear on the Readings page; Refresh fetches their text. A page that cannot be fetched is asked for from the Wayback Machine and archive.ph, which then learn its address.\n\nHighlights and notes you make in a reading are saved on this Kobo straight away and added to that article in Are.na as comments when the Kobo is online. Anyone who can see the article on Are.na can see its comments: keep the channel private if your notes are.\n\nNotes from RSS feed articles go to the notes channel as text blocks.") })
+            end,
+        },
+    }
+end
+
 -- Version, what this device has, and where Woodland has been tested.
 function M.about(plugin)
     local meta = dofile(plugin.path .. "/_meta.lua")
@@ -195,6 +304,7 @@ function M.about(plugin)
         "",
         _("SimpleUI") .. ": " .. (Registry and _("found") or _("not found — install SimpleUI first")),
         _("Goodreads") .. ": " .. (Settings.goodreadsProfile() or _("off")),
+        _("Feeds page") .. ": " .. (Settings.feedsEnabled() and _("on") or _("off")),
         _("Ink") .. ": " .. (Settings.monochrome() and _("monochrome") or _("colour"))
             .. (Settings.monochromeIsAutomatic() and (" (" .. _("automatic") .. ")") or ""),
     }

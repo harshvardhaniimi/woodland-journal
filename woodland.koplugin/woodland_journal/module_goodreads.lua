@@ -80,7 +80,8 @@ function M.build(width,ctx)
         previous=function() turn(-1) end,next=function() turn(1) end,
         home=function()
             detail=nil
-            if screen then screen:_setPage(require("woodland_journal/layout").pageOf("woodland_journal") or 1) end
+            local Layout=require("woodland_journal/layout")
+            Layout.showPage(screen,Layout.pageOf("woodland_journal") or 1)
         end,
         book=function(target) detail=target.book.id;refresh() end,
         back=back,

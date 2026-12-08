@@ -90,6 +90,19 @@ local function save(S, layout, mod_id, enabled)
     if HS and HS._instance and HS.refresh then pcall(HS.refresh, false) end
 end
 
+-- Turn the home screen to a page. SimpleUI 3 has _setPage; earlier versions
+-- turn pages by setting the page and refreshing. False when neither works.
+function M.showPage(screen, page)
+    if not (screen and page) then return false end
+    if screen._setPage then screen:_setPage(page); return true end
+    if screen._refresh then
+        screen._current_page, screen.page = page, page
+        screen:_refresh(true)
+        return true
+    end
+    return false
+end
+
 -- Put mod_id on a page of its own, first or last. False when SimpleUI's
 -- layout cannot be read or the module is already placed.
 function M.placeOnOwnPage(mod_id, first)
@@ -110,6 +123,17 @@ function M.placeAfter(mod_id, after_id)
     table.insert(layout.pages, index + 1, { modules={ mod_id } })
     save(S, layout, mod_id, true)
     return true
+end
+
+-- Make sure mod_id has the page directly after after_id's: placed there when
+-- it is nowhere, moved there when it is elsewhere. True when it ends up there.
+function M.ensureAfter(mod_id, after_id)
+    local target = M.pageOf(after_id)
+    if not target then return false end
+    local current = M.pageOf(mod_id)
+    if current == target + 1 then return true end
+    if current and not M.remove(mod_id) then return false end
+    return M.placeAfter(mod_id, after_id)
 end
 
 -- Take mod_id out of the layout; a page it leaves empty is removed, but the

@@ -254,12 +254,16 @@ function M.build(data, translate, aspect)
             { text=_("No other books in progress."), font="ui", size=22, color="ink2", max_lines=2 },
         } }
     end
-    button(_("All books"), RIGHT - 300, y_shelf + 34, 300, 68, { action="library" })
+    -- Two buttons, or three slimmer ones when the Feeds page is on.
+    local by, bh, step = y_shelf + 34, 68, 80
+    if data.feeds then by, bh, step = y_shelf, 56, 63 end
+    button(_("All books"), RIGHT - 300, by, 300, bh, { action="library" })
     if data.goodreads then
-        button(_("Goodreads shelves"), RIGHT - 300, y_shelf + 114, 300, 68, { action="goodreads" })
+        button(_("Goodreads shelves"), RIGHT - 300, by + step, 300, bh, { action="goodreads" })
     else
-        button(_("Goodreads not available"), RIGHT - 300, y_shelf + 114, 300, 68, { action="goodreads_off" }, "muted")
+        button(_("Goodreads not available"), RIGHT - 300, by + step, 300, bh, { action="goodreads_off" }, "muted")
     end
+    if data.feeds then button(_(data.feeds_label or "Feeds"), RIGHT - 300, by + 2 * step, 300, bh, { action="feeds" }) end
 
     -- A daily quote in a small woodland clearing.
     local quote = Quotes.forDay(data.now)
