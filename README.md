@@ -19,7 +19,7 @@ Tree rings grow with the book you are reading, a week of reading minutes sits ag
 
 ![The Woodland Journal dashboard](docs/images/dashboard.png)
 
-*Screenshots are from KOReader's desktop build at the Libra Colour's screen size, with made-up reading data.*
+*Screenshots are from KOReader's desktop build at the Libra Colour's screen size, showing the author's own reading data, Goodreads shelves and Are.na reading list, copied from his Kobo.*
 
 ## What it does
 
@@ -51,7 +51,12 @@ Nothing is sent anywhere unless you add a Goodreads profile or a feed and tap Re
 |---|---|---|
 | ![An article open in KOReader](docs/images/article.png) | ![A highlighted passage](docs/images/article-highlight.png) | ![The list showing progress and a highlight](docs/images/readings-after-reading.png) |
 
-The Goodreads shelf page is not pictured.
+| Goodreads shelf | A book on the shelf | Readings, second page |
+|---|---|---|
+| ![A Goodreads shelf](docs/images/goodreads-shelf.png) | ![A book from the shelf](docs/images/goodreads-book.png) | ![Page two of the Readings list](docs/images/readings-page-2.png) |
+
+The "Book finished" and "First day" pictures are the same dashboard with the current book marked finished, and with the reading history emptied, in the desktop build.
+The highlight was made in the desktop build.
 
 ### Readings and Are.na
 

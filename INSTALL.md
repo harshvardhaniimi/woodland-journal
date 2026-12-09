@@ -51,6 +51,7 @@ Open KOReader. Woodland asks three short questions, then offers to put the dashb
 | ![Setup asks for a name](docs/images/setup-1-name.png) | ![Setup asks for a daily goal](docs/images/setup-2-goal.png) | ![Setup asks about Goodreads](docs/images/setup-3-goodreads.png) |
 
 **Tools → Woodland Journal → Set up Woodland Journal** runs it again at any time.
+The pictures show it run again over a dashboard already in use; on a first start the dashboard behind it is empty.
 
 ## Using it best
 
